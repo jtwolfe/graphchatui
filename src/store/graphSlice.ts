@@ -75,6 +75,13 @@ const graphSlice = createSlice({
     removeParallelChorus: (state, action: PayloadAction<string>) => {
       state.parallelChoruses = state.parallelChoruses.filter(id => id !== action.payload);
     },
+    markNodeAsDragged: (state, action: PayloadAction<string>) => {
+      const node = state.nodes.find(n => n.id === action.payload);
+      if (node) {
+        if (!node.metadata) node.metadata = {};
+        node.metadata.isManuallyPositioned = true;
+      }
+    },
     resetGraph: () => initialState,
   },
 });
@@ -95,6 +102,7 @@ export const {
   setActiveChorus,
   addParallelChorus,
   removeParallelChorus,
+  markNodeAsDragged,
   resetGraph,
 } = graphSlice.actions;
 

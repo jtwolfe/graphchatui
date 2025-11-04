@@ -1,4 +1,4 @@
-import { useEffect, useCallback, useMemo } from 'react';
+import { useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   ReactFlow,
   Background,
@@ -7,10 +7,10 @@ import {
   useEdgesState,
   addEdge,
 } from '@xyflow/react';
-import type { Node, NodeChange, Connection } from '@xyflow/react';
+import type { Node, NodeChange, Connection, EdgeChange } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { useAppSelector, useAppDispatch } from '../hooks/redux';
-import { updateNode } from '../store/graphSlice';
+import { updateNode, markNodeAsDragged, addEdge as addEdgeAction, removeEdge as removeEdgeAction } from '../store/graphSlice';
 import { calculateTreeLayout } from '../utils/layoutCalculator';
 import BubbleNode from './BubbleNode';
 import ChorusNode from './ChorusNode';
@@ -32,26 +32,50 @@ export default function GraphFlowSimple() {
     return calculateTreeLayout(graphNodes, graphEdges);
   }, [graphNodes, graphEdges]);
 
+  // Track which nodes have been manually dragged
+  const draggedNodesRef = useRef<Set<string>>(new Set());
+  const lastGraphNodesRef = useRef<string>('');
+
   // Convert graph nodes to React Flow nodes with proper layout
   useEffect(() => {
     if (graphNodes.length === 0) {
       setNodes([]);
       setEdges([]);
+      lastGraphNodesRef.current = '';
       return;
     }
 
-    // Only update nodes that don't already exist in React Flow state
-    // This preserves dragged positions
+    // Create a signature of current graph nodes to detect changes
+    const graphNodesSignature = graphNodes.map(n => `${n.id}:${n.timestamp}`).join(',');
+    const graphHasChanged = graphNodesSignature !== lastGraphNodesRef.current;
+    lastGraphNodesRef.current = graphNodesSignature;
+
+    // Apply layout to nodes (only update if graph structure changed)
     setNodes((currentNodes) => {
       const currentPositions = new Map(currentNodes.map(n => [n.id, n.position]));
       
       const rfNodes: Node[] = graphNodes.map(n => {
         const isChorus = n.type === 'chorus';
-        // Use existing position if node was dragged, otherwise use layout or stored position
-        const existingPos = currentPositions.get(n.id);
-        const layoutPos = layoutPositions.get(n.id);
-        const storedPos = n.position;
-        const pos = existingPos || storedPos || layoutPos || { x: Math.random() * 400 + 200, y: Math.random() * 400 + 200 };
+        const isManuallyPositioned = n.metadata?.isManuallyPositioned || draggedNodesRef.current.has(n.id);
+        
+        // Priority: existing position > manually positioned stored position > layout > stored > random
+        let pos: { x: number; y: number };
+        if (currentPositions.has(n.id)) {
+          // Use existing React Flow position (preserves drag)
+          pos = currentPositions.get(n.id)!;
+        } else if (isManuallyPositioned && n.position.x !== 0 && n.position.y !== 0) {
+          // Use stored manually positioned location
+          pos = n.position;
+        } else if (layoutPositions.has(n.id)) {
+          // Use layout position
+          pos = layoutPositions.get(n.id)!;
+        } else if (n.position.x !== 0 || n.position.y !== 0) {
+          // Use stored position if it's not the default (0,0)
+          pos = n.position;
+        } else {
+          // Fallback to random position
+          pos = { x: Math.random() * 400 + 200, y: Math.random() * 400 + 200 };
+        }
         
         return {
           id: n.id,
@@ -88,9 +112,15 @@ export default function GraphFlowSimple() {
   const handleNodesChange = useCallback((changes: NodeChange[]) => {
     onNodesChange(changes);
     
-    // Update positions in Redux when nodes are dragged
+    // Update positions in Redux when nodes are dragged (debounce to avoid excessive updates)
     changes.forEach((change) => {
-      if (change.type === 'position' && change.position) {
+      if (change.type === 'position' && change.position && change.dragging) {
+        // Mark node as manually positioned
+        draggedNodesRef.current.add(change.id);
+        dispatch(markNodeAsDragged(change.id));
+      }
+      // Only update Redux when dragging stops
+      if (change.type === 'position' && change.position && !change.dragging) {
         dispatch(updateNode({
           id: change.id,
           updates: { position: change.position }
@@ -99,19 +129,32 @@ export default function GraphFlowSimple() {
     });
   }, [dispatch, onNodesChange]);
 
+  // Handle edge changes (additions and removals)
+  const handleEdgesChange = useCallback((changes: EdgeChange[]) => {
+    onEdgesChange(changes);
+    
+    // Sync edge deletions to Redux
+    changes.forEach((change) => {
+      if (change.type === 'remove') {
+        dispatch(removeEdgeAction(change.id));
+      }
+    });
+  }, [dispatch, onEdgesChange]);
+
   // Handle edge connections
   const onConnect = useCallback((params: Connection) => {
     if (params.source && params.target) {
       const newEdge = {
-        id: `${params.source}-${params.target}-${Date.now()}`,
+        id: `edge_${Date.now()}_${Math.random()}`,
         source: params.source,
         target: params.target,
-        type: 'default' as const,
+        type: 'parent-child' as const,
       };
       setEdges((eds) => addEdge(newEdge, eds));
-      // Note: Could also dispatch to Redux here if needed
+      // Sync to Redux
+      dispatch(addEdgeAction(newEdge));
     }
-  }, [setEdges]);
+  }, [setEdges, dispatch]);
 
   return (
     <div className="w-full h-screen" style={{ position: 'relative', zIndex: 1 }}>
@@ -119,7 +162,7 @@ export default function GraphFlowSimple() {
         nodes={nodes} 
         edges={edges}
         onNodesChange={handleNodesChange}
-        onEdgesChange={onEdgesChange}
+        onEdgesChange={handleEdgesChange}
         onConnect={onConnect}
         nodeTypes={nodeTypes}
         fitView
@@ -128,6 +171,11 @@ export default function GraphFlowSimple() {
         nodesDraggable={true}
         nodesConnectable={true}
         elementsSelectable={true}
+        connectionMode="loose"
+        defaultEdgeOptions={{ 
+          type: 'smoothstep',
+          animated: false,
+        }}
       >
         <Background color="rgba(255,255,255,0.02)" gap={16} />
         <Controls 

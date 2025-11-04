@@ -5,11 +5,26 @@ import { mergeNodes as mergeNodesUtil, createParallelChorus as createParallelCho
 
 export class EmulatorEngine {
   private dispatch: AppDispatch;
+  private getState?: () => { graph: { nodes: Node[]; edges: Edge[] } };
   private nodeCounter = 0;
   private edgeCounter = 0;
 
-  constructor(dispatch: AppDispatch) {
+  constructor(dispatch: AppDispatch, getState?: () => { graph: { nodes: Node[]; edges: Edge[] } }) {
     this.dispatch = dispatch;
+    this.getState = getState;
+  }
+
+  private getCurrentNodes(): Node[] {
+    return this.getState?.().graph.nodes || [];
+  }
+
+  private getCurrentEdges(): Edge[] {
+    return this.getState?.().graph.edges || [];
+  }
+
+  private edgeExists(source: string, target: string): boolean {
+    const edges = this.getCurrentEdges();
+    return edges.some(e => e.source === source && e.target === target);
   }
 
   private generateId(prefix: string): string {
@@ -60,13 +75,47 @@ export class EmulatorEngine {
     this.dispatch(addNode(chorusNode));
     this.dispatch(setActiveChorus(chorusId));
 
+    // Link to previous chorus if it exists
+    const nodes = this.getCurrentNodes();
+    const previousChorus = nodes
+      .filter(n => n.type === 'chorus' && n.id !== chorusId)
+      .sort((a, b) => b.timestamp - a.timestamp)[0]; // Most recent chorus before this one
+
+    if (previousChorus && !this.edgeExists(previousChorus.id, chorusId)) {
+      const chorusEdge: Edge = {
+        id: this.generateEdgeId(),
+        source: previousChorus.id,
+        target: chorusId,
+        type: 'parent-child',
+      };
+      this.dispatch(addEdge(chorusEdge));
+    }
+
     if (withAgents) {
       await this.sleep(600);
-      this.spawnAgent('information-gathering', chorusId);
+      const agent1Id = this.spawnAgent('information-gathering', chorusId);
       await this.sleep(600);
-      this.spawnAgent('relevance-management', chorusId);
+      const agent2Id = this.spawnAgent('relevance-management', chorusId);
       await this.sleep(600);
-      this.spawnAgent('memory-management', chorusId);
+      const agent3Id = this.spawnAgent('memory-management', chorusId);
+      
+      // Connect information-gathering agent to other agents
+      if (!this.edgeExists(agent1Id, agent2Id)) {
+        this.dispatch(addEdge({
+          id: this.generateEdgeId(),
+          source: agent1Id,
+          target: agent2Id,
+          type: 'parent-child',
+        }));
+      }
+      if (!this.edgeExists(agent1Id, agent3Id)) {
+        this.dispatch(addEdge({
+          id: this.generateEdgeId(),
+          source: agent1Id,
+          target: agent3Id,
+          type: 'parent-child',
+        }));
+      }
     }
 
     return chorusId;
@@ -99,7 +148,33 @@ export class EmulatorEngine {
     };
 
     this.dispatch(addNode(agentNode));
-    this.dispatch(addEdge(edge));
+    
+    if (!this.edgeExists(parentChorusId, agentId)) {
+      this.dispatch(addEdge(edge));
+    }
+
+    // Connect to other agents in the same chorus if this is an information-gathering agent
+    // Information-gathering agents connect to agents created AFTER them (they provide info to others)
+    if (agentType === 'information-gathering') {
+      const nodes = this.getCurrentNodes();
+      const otherAgents = nodes.filter(
+        n => n.type === 'agent' && 
+        n.parentId === parentChorusId && 
+        n.id !== agentId &&
+        n.timestamp > timestamp // Connect to agents created after this one
+      );
+      
+      otherAgents.forEach(otherAgent => {
+        if (!this.edgeExists(agentId, otherAgent.id)) {
+          this.dispatch(addEdge({
+            id: this.generateEdgeId(),
+            source: agentId,
+            target: otherAgent.id,
+            type: 'parent-child',
+          }));
+        }
+      });
+    }
 
     return agentId;
   }
@@ -123,15 +198,17 @@ export class EmulatorEngine {
       parentId,
     };
 
-    const edge: Edge = {
-      id: this.generateEdgeId(),
-      source: parentId,
-      target: toolId,
-      type: 'parent-child',
-    };
-
     this.dispatch(addNode(toolNode));
-    this.dispatch(addEdge(edge));
+    
+    if (!this.edgeExists(parentId, toolId)) {
+      const edge: Edge = {
+        id: this.generateEdgeId(),
+        source: parentId,
+        target: toolId,
+        type: 'parent-child',
+      };
+      this.dispatch(addEdge(edge));
+    }
 
     return toolId;
   }
@@ -158,7 +235,7 @@ export class EmulatorEngine {
 
     this.dispatch(addNode(memoryNode));
 
-    if (referencedNodeId) {
+    if (referencedNodeId && !this.edgeExists(referencedNodeId, memoryId)) {
       const edge: Edge = {
         id: this.generateEdgeId(),
         source: referencedNodeId,
@@ -168,8 +245,15 @@ export class EmulatorEngine {
       this.dispatch(addEdge(edge));
     }
 
-    const edge2: Edge = { id: this.generateEdgeId(), source: parentChorusId, target: memoryId, type: 'parent-child' };
-    this.dispatch(addEdge(edge2));
+    if (!this.edgeExists(parentChorusId, memoryId)) {
+      const edge2: Edge = { 
+        id: this.generateEdgeId(), 
+        source: parentChorusId, 
+        target: memoryId, 
+        type: 'parent-child' 
+      };
+      this.dispatch(addEdge(edge2));
+    }
 
     return memoryId;
   }
@@ -177,7 +261,7 @@ export class EmulatorEngine {
   /**
    * Extract thinking (right branch)
    */
-  extractThinking(thinkingText: string, parentChorusId: string): string {
+  extractThinking(thinkingText: string, parentChorusId: string, relatedNodeIds?: string[]): string {
     const thinkingId = this.generateId('thinking');
     const timestamp = Date.now();
 
@@ -193,15 +277,38 @@ export class EmulatorEngine {
       parentId: parentChorusId,
     };
 
-    const edge: Edge = {
-      id: this.generateEdgeId(),
-      source: parentChorusId,
-      target: thinkingId,
-      type: 'parent-child',
-    };
-
     this.dispatch(addNode(thinkingNode));
-    this.dispatch(addEdge(edge));
+
+    // Connect to parent chorus
+    if (!this.edgeExists(parentChorusId, thinkingId)) {
+      const edge: Edge = {
+        id: this.generateEdgeId(),
+        source: parentChorusId,
+        target: thinkingId,
+        type: 'parent-child',
+      };
+      this.dispatch(addEdge(edge));
+    }
+
+    // Connect to related nodes (agents/tools in the chorus)
+    const nodes = this.getCurrentNodes();
+    const relatedNodes = relatedNodeIds 
+      ? nodes.filter(n => relatedNodeIds.includes(n.id))
+      : nodes.filter(n => 
+          (n.type === 'agent' || n.type === 'tool') && 
+          n.parentId === parentChorusId
+        );
+
+    relatedNodes.forEach(relatedNode => {
+      if (!this.edgeExists(relatedNode.id, thinkingId)) {
+        this.dispatch(addEdge({
+          id: this.generateEdgeId(),
+          source: relatedNode.id,
+          target: thinkingId,
+          type: 'reference',
+        }));
+      }
+    });
 
     // stream the thinking text
     void this.streamTextToNode(thinkingId, thinkingText, 2, 35);
@@ -230,13 +337,15 @@ export class EmulatorEngine {
 
     this.dispatch(addNode(userNode));
 
-    const edge: Edge = {
-      id: this.generateEdgeId(),
-      source: targetNodeId,
-      target: userId,
-      type: 'parent-child',
-    };
-    this.dispatch(addEdge(edge));
+    if (!this.edgeExists(targetNodeId, userId)) {
+      const edge: Edge = {
+        id: this.generateEdgeId(),
+        source: targetNodeId,
+        target: userId,
+        type: 'parent-child',
+      };
+      this.dispatch(addEdge(edge));
+    }
 
     // stream content
     void this.streamTextToNode(userId, message, 3, 22);
@@ -263,15 +372,17 @@ export class EmulatorEngine {
       parentId: nodeId,
     };
 
-    const edge: Edge = {
-      id: this.generateEdgeId(),
-      source: nodeId,
-      target: toolId,
-      type: 'parent-child',
-    };
-
     this.dispatch(addNode(toolNode));
-    this.dispatch(addEdge(edge));
+    
+    if (!this.edgeExists(nodeId, toolId)) {
+      const edge: Edge = {
+        id: this.generateEdgeId(),
+        source: nodeId,
+        target: toolId,
+        type: 'parent-child',
+      };
+      this.dispatch(addEdge(edge));
+    }
   }
 
   mergeNodes(nodeIds: string[], nodes: Node[], edges: Edge[]): string {

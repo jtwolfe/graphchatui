@@ -1,16 +1,19 @@
 import { useEffect, useRef } from 'react';
 import { useAppDispatch, useAppSelector } from '../hooks/redux';
+import { useStore } from 'react-redux';
 import { EmulatorEngine } from '../engine/EmulatorEngine';
 import { runQuickDemo } from '../engine/scenarios';
+import type { RootState } from '../store/store';
 
 const ControlPanel = () => {
   const dispatch = useAppDispatch();
+  const store = useStore<RootState>();
   const { nodes, activeChorusId, selectedNodes: selectedNodeIds, edges } = useAppSelector(state => state.graph);
   const emulatorRef = useRef<EmulatorEngine | null>(null);
 
   useEffect(() => {
-    emulatorRef.current = new EmulatorEngine(dispatch);
-  }, [dispatch]);
+    emulatorRef.current = new EmulatorEngine(dispatch, () => store.getState());
+  }, [dispatch, store]);
 
   const handleRunChorus = async () => {
     await emulatorRef.current?.runChorusCycle('Chorus');

@@ -69,9 +69,12 @@ export function calculateTreeLayout(
     const nodeChildren = children.get(nodeId) || [];
     
     // Determine if this is a left or right branch
-    const branchDirection = isLeftBranch || 
-      (node.type === 'agent' || node.type === 'tool') ? -1 : 
-      (node.type === 'memory' || node.type === 'thinking') ? 1 : 0;
+    let branchDirection = 0;
+    if (isLeftBranch || node.type === 'agent' || node.type === 'tool') {
+      branchDirection = -1; // Left
+    } else if (node.type === 'memory' || node.type === 'thinking') {
+      branchDirection = 1; // Right
+    }
 
     const x = branchDirection * cfg.branchHorizontalSpacing;
     const y = parentY;

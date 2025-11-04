@@ -28,10 +28,57 @@ function ChorusNode({ data }: ChorusNodeProps) {
         color: '#ffffff',
       }}
     >
-      <Handle type="target" position={Position.Top} style={{ background: 'rgba(147, 51, 234, 0.6)' }} />
+      {/* Dynamic handles on all sides - React Flow will choose the best position */}
+      <Handle 
+        type="target" 
+        position={Position.Top} 
+        style={{ background: 'rgba(147, 51, 234, 0.6)' }}
+        id="target-top"
+      />
+      <Handle 
+        type="target" 
+        position={Position.Bottom} 
+        style={{ background: 'rgba(147, 51, 234, 0.6)' }}
+        id="target-bottom"
+      />
+      <Handle 
+        type="target" 
+        position={Position.Left} 
+        style={{ background: 'rgba(147, 51, 234, 0.6)' }}
+        id="target-left"
+      />
+      <Handle 
+        type="target" 
+        position={Position.Right} 
+        style={{ background: 'rgba(147, 51, 234, 0.6)' }}
+        id="target-right"
+      />
       <div style={{ color: '#ffffff', fontSize: '0.75rem', marginBottom: '8px' }}>🟣 Chorus</div>
       <div style={{ color: '#ffffff', fontSize: '0.875rem' }}>{node.content?.text || 'Chorus'}</div>
-      <Handle type="source" position={Position.Bottom} style={{ background: 'rgba(147, 51, 234, 0.6)' }} />
+      <Handle 
+        type="source" 
+        position={Position.Top} 
+        style={{ background: 'rgba(147, 51, 234, 0.6)' }}
+        id="source-top"
+      />
+      <Handle 
+        type="source" 
+        position={Position.Bottom} 
+        style={{ background: 'rgba(147, 51, 234, 0.6)' }}
+        id="source-bottom"
+      />
+      <Handle 
+        type="source" 
+        position={Position.Left} 
+        style={{ background: 'rgba(147, 51, 234, 0.6)' }}
+        id="source-left"
+      />
+      <Handle 
+        type="source" 
+        position={Position.Right} 
+        style={{ background: 'rgba(147, 51, 234, 0.6)' }}
+        id="source-right"
+      />
     </div>
   );
 }

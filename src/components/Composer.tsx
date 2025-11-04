@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAppDispatch, useAppSelector } from '../hooks/redux';
+import { useStore } from 'react-redux';
 import { EmulatorEngine } from '../engine/EmulatorEngine';
+import type { RootState } from '../store/store';
 
 export default function Composer() {
   const dispatch = useAppDispatch();
+  const store = useStore<RootState>();
   const { activeChorusId, selectedNodes } = useAppSelector(s => s.graph);
   const emulatorRef = useRef<EmulatorEngine | null>(null);
   const [value, setValue] = useState('');
 
   useEffect(() => {
-    emulatorRef.current = new EmulatorEngine(dispatch);
-  }, [dispatch]);
+    emulatorRef.current = new EmulatorEngine(dispatch, () => store.getState());
+  }, [dispatch, store]);
 
   const targetId = selectedNodes[0] || activeChorusId;
   const placeholder = targetId ? 'Write a message…' : 'Run a chorus to start…';
