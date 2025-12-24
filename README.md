@@ -143,17 +143,22 @@ graphchatui/
 │   └── index.css           # Global styles
 ├── docs/                   # Documentation
 │   ├── ARCHITECTURE.md     # Technical architecture
-│   └── USER_GUIDE.md       # User interaction guide
+│   ├── USER_GUIDE.md       # User interaction guide
+│   ├── TECHNICAL_IMPLEMENTATION.md  # Detailed technical implementation
+│   ├── DEVELOPMENT_GUIDE.md         # Development workflow and guidelines
+│   ├── QUICK_REFERENCE.md           # Quick reference and code snippets
+│   └── LIBRARIES.md        # Library references and usage
 └── README.md               # This file
 ```
 
-## Architecture
+## Documentation
 
-See [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) for detailed technical architecture documentation.
-
-## User Guide
-
-See [docs/USER_GUIDE.md](./docs/USER_GUIDE.md) for comprehensive user interaction guide.
+- **[Architecture](./docs/ARCHITECTURE.md)**: Technical architecture overview
+- **[User Guide](./docs/USER_GUIDE.md)**: Comprehensive user interaction guide
+- **[Technical Implementation](./docs/TECHNICAL_IMPLEMENTATION.md)**: Detailed technical documentation with code patterns and references
+- **[Development Guide](./docs/DEVELOPMENT_GUIDE.md)**: Development workflow, code conventions, and contribution guidelines
+- **[Quick Reference](./docs/QUICK_REFERENCE.md)**: Quick reference guide with code snippets and common patterns
+- **[Libraries](./docs/LIBRARIES.md)**: Library references and usage notes
 
 ## Development
 
