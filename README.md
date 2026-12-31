@@ -1,213 +1,43 @@
-# Graph Chat UI - Proof of Concept
+# Graph Chat
 
-A novel web-based chat interface that visualizes AI agent interactions as an interactive, animated graph structure. This proof-of-concept demonstrates a new paradigm for visualizing AI conversations where messages, agent activities, and thinking processes are represented as connected bubbles in a dynamic tree structure.
+An interactive, browser-local simulation of a team working through one conversation. Scout checks the Saturday dome show, Planner calculates a group price and Verifier checks both sources before Chorus answers. The venue, agents and tool results are fictional. No model, external API, credentials or reservations are involved.
 
-## Overview
+![Pine Ridge walkthrough with the schedule conflict](docs/overview.png)
 
-Unlike traditional chat interfaces with simple message bubbles, Graph Chat UI represents conversations as a growing graph where:
+## Try it
 
-- **Main Chain**: Vertical chain of chorus cycles (main conversation flow)
-- **Left Branches**: Agent spawns, tool actions project to the left
-- **Right Branches**: Memory recalls, thinking, context management project to the right
-- **Dynamic Scaling**: Nodes shrink/grow based on scroll position - older messages become tiny at the top, newer ones are full size at the bottom
-- **Interactive**: Click nodes to add context, merge branches, reference previous messages
-- **Multimedia**: Support for images, videos, audio, and files in conversation bubbles
+Use Node 24 and npm. From the repository root run
 
-## Features
-
-### Core Features
-- ✅ Interactive graph visualization using Cytoscape.js
-- ✅ Dynamic node sizing based on scroll/focus depth
-- ✅ Left/right branching system for agents/tools and memory/thinking
-- ✅ Node selection and multi-selection (Shift+Click)
-- ✅ Context modal for adding user messages to nodes
-- ✅ Branch merging functionality
-- ✅ Parallel chorus support
-- ✅ Emulation engine for simulating AI behaviors
-- ✅ Quick demo scenario
-- ✅ Modern glassmorphism UI design
-
-### UI Features
-- Beautiful liquid glass aesthetic (inspired by Apple's design language)
-- Smooth animations and transitions
-- Responsive design
-- Touch-friendly controls
-
-## Technology Stack
-
-- **Framework**: React 18+ with TypeScript
-- **Build Tool**: Vite
-- **Graph Visualization**: Cytoscape.js with dagre layout
-- **Animations**: Framer Motion (ready for future enhancements)
-- **State Management**: Redux Toolkit
-- **Styling**: Tailwind CSS with custom glassmorphism utilities
-- **Multimedia**: React Player
-- **UI Components**: Radix UI primitives
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js 18+ and npm
-
-### Installation
-
-1. Clone the repository:
-```bash
-git clone <repository-url>
-cd graphchatui
-```
-
-2. Install dependencies:
-```bash
-npm install
-```
-
-3. Start the development server:
-```bash
+```sh
+npm ci
 npm run dev
 ```
 
-4. Open your browser to `http://localhost:5173`
+Open the local URL printed by Vite. The preview shows six steps. Press **Play** to continue, or **Reset demo** then **Play** for the full 17-step run. Each step takes 3.2 seconds. Pause, step back, or follow the [quick tour](docs/QUICK_REFERENCE.md).
 
-### Building for Production
+- **Conversation** holds the request and Chorus updates. Agents and tools branch left. Memory and public summaries branch right. Narrow maps stack the same events chronologically.
+- Open **Memory** after step 8. Find “dome” and inspect why the 9 pm guide entry was replaced. Follow the bulletin link back to the map.
+- Reply from any card, select extra cards to cite them, or select two and merge. Branching keeps the visible graph and replaces future playback. Reset restores the script. See the [interaction guide](docs/USER_GUIDE.md).
 
-```bash
+[Phone](docs/phone.png) · [Memory history](docs/memory.png) · [Final answer](docs/answer.png)
+
+## Static build and checks
+
+```sh
+npm test
+npm run lint
 npm run build
 npm run preview
 ```
 
-## Usage
+Serve the **entire** `dist/` directory over HTTP, including `assets/` and `THIRD-PARTY.txt`. Relative paths support a nested directory with a trailing slash. No server functions, routes, environment variables or remote fonts are required. For a production browser test, install Chromium with `npx playwright install chromium`, then run `npm run test:ui`. See [verification](docs/DEVELOPMENT_GUIDE.md).
 
-### Basic Interactions
+## Limits and privacy
 
-1. **Scroll**: Use mouse wheel to adjust focus depth - this changes which nodes are large/small
-2. **Click Node**: Select a single node
-3. **Shift+Click**: Multi-select nodes
-4. **Double-Click Node**: Open modal to add user context/message
-5. **Pan**: Click and drag to move the graph
-6. **Zoom**: Use mouse wheel + Ctrl (or pinch on touchpad)
+This is an authored replay with interactive editing. It displays observable actions, plans and public summaries. It does not run agents or infer answers to new messages. The memory index is deterministic, scoped to this run and rebuilt at each step. See [architecture](docs/ARCHITECTURE.md) and [implementation notes](docs/TECHNICAL_IMPLEMENTATION.md).
 
-### Emulator Controls
+Keep inputs synthetic. State lives in the current tab until reload. **Guide → Export run** downloads JSON including future steps and embedded images. There is no import, cloud sync, account or telemetry. Image attachments support PNG, JPEG and WebP up to 2 MB each. Video, audio and arbitrary files are outside this demo. Long messages open in Details. Large graphs, exports and many images can consume substantial browser memory. Distant references may overlap on the map, so use the source links in Details.
 
-The control panel on the right provides buttons to simulate AI behaviors:
+## Release decision
 
-- **Run Chorus Cycle**: Create a new main conversation step
-- **Spawn Agent**: Add an agent node (left branch)
-- **Tool Action**: Simulate a tool being used (left branch)
-- **Recall Memory**: Add a memory recall node (right branch)
-- **Extract Thinking**: Add a thinking node (right branch)
-- **Add User Message**: Add a user message to selected node
-- **Merge Nodes**: Combine selected nodes into a new chorus (requires 2+ selected)
-- **Run Quick Demo**: Execute a pre-built demo scenario
-
-### Quick Demo
-
-Click "Run Quick Demo" to see a complete scenario demonstrating:
-- Initial chorus creation
-- Agent spawning
-- Tool actions
-- Memory recalls
-- Thinking extraction
-- Multiple chorus cycles
-
-## Project Structure
-
-```
-graphchatui/
-├── src/
-│   ├── components/          # React components
-│   │   ├── GraphContainer.tsx    # Main graph visualization
-│   │   ├── ControlPanel.tsx      # Emulation controls
-│   │   ├── NodeModal.tsx          # Context input modal
-│   │   └── MediaRenderer.tsx     # Multimedia renderer
-│   ├── engine/              # Emulation engine
-│   │   ├── EmulatorEngine.ts      # Core emulation logic
-│   │   └── scenarios.ts           # Demo scenarios
-│   ├── store/               # Redux store
-│   │   ├── store.ts              # Store configuration
-│   │   └── graphSlice.ts         # Graph state management
-│   ├── hooks/               # Custom React hooks
-│   │   ├── redux.ts              # Redux typed hooks
-│   │   ├── useGraphAnimations.ts # Animation logic
-│   │   └── useViewportFocus.ts   # Viewport focus handling
-│   ├── types/               # TypeScript types
-│   │   └── graph.ts              # Graph data types
-│   ├── utils/               # Utility functions
-│   │   ├── cytoscapeStyles.ts    # Graph styling
-│   │   ├── layoutCalculator.ts   # Layout algorithms
-│   │   ├── sizeCalculator.ts     # Size calculations
-│   │   └── mergeLogic.ts         # Merge/branch logic
-│   ├── App.tsx              # Root component
-│   ├── main.tsx            # Entry point
-│   └── index.css           # Global styles
-├── docs/                   # Documentation
-│   ├── ARCHITECTURE.md     # Technical architecture
-│   ├── USER_GUIDE.md       # User interaction guide
-│   ├── TECHNICAL_IMPLEMENTATION.md  # Detailed technical implementation
-│   ├── DEVELOPMENT_GUIDE.md         # Development workflow and guidelines
-│   ├── QUICK_REFERENCE.md           # Quick reference and code snippets
-│   └── LIBRARIES.md        # Library references and usage
-└── README.md               # This file
-```
-
-## Documentation
-
-- **[Architecture](./docs/ARCHITECTURE.md)**: Technical architecture overview
-- **[User Guide](./docs/USER_GUIDE.md)**: Comprehensive user interaction guide
-- **[Technical Implementation](./docs/TECHNICAL_IMPLEMENTATION.md)**: Detailed technical documentation with code patterns and references
-- **[Development Guide](./docs/DEVELOPMENT_GUIDE.md)**: Development workflow, code conventions, and contribution guidelines
-- **[Quick Reference](./docs/QUICK_REFERENCE.md)**: Quick reference guide with code snippets and common patterns
-- **[Libraries](./docs/LIBRARIES.md)**: Library references and usage notes
-
-## Development
-
-### Key Concepts
-
-#### Node Types
-- `chorus`: Main conversation step (vertical chain)
-- `agent`: Agent node (left branch)
-- `tool`: Tool action node (left branch)
-- `memory`: Memory recall node (right branch)
-- `thinking`: Thinking/processing node (right branch)
-- `user`: User message node
-
-#### Edge Types
-- `parent-child`: Standard parent-child relationship
-- `reference`: Reference link (e.g., memory to referenced node)
-- `merge`: Merge relationship (merged nodes)
-
-#### Focus Depth
-The focus depth (0-1) determines which nodes are large or small:
-- 0 = newest nodes are large (at bottom)
-- 1 = oldest nodes are large (at top)
-- Scrolling adjusts this value dynamically
-
-## Future Enhancements
-
-Potential improvements for production:
-
-- [ ] Real AI integration (replace emulator)
-- [ ] Virtual scrolling for 1000+ nodes
-- [ ] Node clustering for performance
-- [ ] Export/import graph data
-- [ ] Collaborative editing
-- [ ] Advanced search and filtering
-- [ ] Custom node styling per agent type
-- [ ] Animation timeline scrubber
-- [ ] Keyboard shortcuts
-- [ ] Mobile touch gestures
-
-## License
-
-[Add your license here]
-
-## Contributing
-
-This is a proof-of-concept project. Contributions and suggestions are welcome!
-
-## Acknowledgments
-
-- Inspired by the need for better visibility into AI agent inner workings
-- UI design inspired by Apple's liquid glassmorphism aesthetic
-- Built with modern web technologies for maximum flexibility
+No project license has been selected. Before any public release, the owner should confirm rights to the code and assets and choose terms. Options include MIT, Apache-2.0, GPL-3.0 or keeping the project private. No license is granted by this list. See [dependency review](docs/LIBRARIES.md).
