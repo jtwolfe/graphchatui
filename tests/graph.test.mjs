@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { script, append, lane, statuses } from "../src/scenario.ts";
+import { script, citations, append, lane, statuses } from "../src/scenario.ts";
 import { memory, search } from "../src/memory.ts";
 test("Each step has a free slot and only depends on earlier evidence", () => {
   const occupied = new Set();
@@ -62,4 +62,14 @@ test("Five turns, parallel assignments, handoffs and scoped recall", () => {
     search(memory(script), "total", "", false).map((f) => f.value),
     ["$114"],
   );
+});
+
+test("A parent that also supplied a fact remains provenance without a redundant edge", () => {
+  const recall = script[34];
+  assert(recall.refs.includes(33));
+  assert.deepEqual(citations(recall), [25, 26, 31]);
+  for (const entry of script) {
+    const links = [...entry.parents, ...citations(entry)];
+    assert.equal(new Set(links).size, links.length);
+  }
 });

@@ -1,5 +1,7 @@
 # Graph Chat
 
+[Open the interactive demo](https://graph-chat.faithfulkangaroo512.chatgpt.site) · Access is restricted during private preview. All agent activity is simulated.
+
 An interactive, browser-local simulation of a team working through one conversation. Five requests reshape a Saturday visit to a fictional observatory. Scout checks the dome show, Planner reprices transport and Verifier catches a flight of steps on a supposedly accessible route. Chorus updates the answer as the evidence changes. The venue, agents and tool results are fictional. No model, external API, credentials or reservations are involved.
 
 ![Pine Ridge walkthrough with the schedule conflict](docs/overview.png)
@@ -41,4 +43,4 @@ Keep inputs synthetic. State lives in the current tab until reload. **Guide → 
 
 ## Release decision
 
-No project license has been selected. Before any public release, the owner should confirm rights to the code and assets and choose terms. Options include MIT, Apache-2.0, GPL-3.0 or keeping the project private. No license is granted by this list. See [dependency review](docs/LIBRARIES.md).
+No project license has been selected. Before any public release, the owner should confirm rights to the code and assets and choose terms. Possible terms include MIT, Apache-2.0 or GPL-3.0. No license is granted by this list. See [dependency review](docs/LIBRARIES.md).

@@ -64,6 +64,25 @@ try {
     assert(await button("Previous step").isDisabled());
     for (let i = 1; i < 40; i++) {
       await click("Next step");
+      if (i === 34) {
+        const details = button("Read step 35 details");
+        await details.focus();
+        await page.keyboard.press("Enter");
+        await button("Parent #33 Last train").waitFor();
+        assert.equal(await page.locator(".sources button").count(), 4);
+        await page.keyboard.press("Escape");
+        await page.waitForFunction(
+          () =>
+            document.activeElement?.getAttribute("aria-label") ===
+            "Read step 35 details",
+        );
+        assert.equal(
+          await page
+            .locator(".card.focus")
+            .evaluate((n) => getComputedStyle(n).animationName),
+          "none",
+        );
+      }
       if (i === 15) {
         await page.locator(".handoff").first().waitFor({ state: "attached" });
         await click("Team and tools");
@@ -101,6 +120,11 @@ try {
     await click("Select 5");
     await click("Details 5");
     await click("Branch here");
+    assert(
+      await page
+        .getByLabel("Message", { exact: true })
+        .evaluate((n) => n === document.activeElement),
+    );
     if (width === 390) await click("Timeline");
     await page.locator(".timeline:visible button").first().click();
     await page.getByLabel("Attach image").setInputFiles("docs/phone.png");

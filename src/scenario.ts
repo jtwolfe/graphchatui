@@ -25,6 +25,10 @@ export type Entry = {
   write?: [string, string, string];
   image?: string;
 };
+// A recalled fact may already be a parent. Keep its provenance, draw one link.
+export function citations(entry: Entry) {
+  return [...new Set(entry.refs)].filter((id) => !entry.parents.includes(id));
+}
 export function lane(role: Role) {
   if (["Scout", "Planner", "Verifier", "Tool"].includes(role)) return -1;
   return role === "Memory" || role === "Summary" ? 1 : 0;

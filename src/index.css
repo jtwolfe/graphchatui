@@ -3,7 +3,9 @@
 }
 body {
   font:
-    14px Arial,
+    14px "Segoe UI",
+    "Helvetica Neue",
+    Arial,
     sans-serif;
   color: #192342;
   background: white;
@@ -46,7 +48,7 @@ svg {
   flex: none;
 }
 button:disabled {
-  opacity: 0.48;
+  opacity: 0.64;
   cursor: default;
 }
 button:hover:enabled,
@@ -316,6 +318,7 @@ small {
   border-radius: 10px;
 }
 .card {
+  pointer-events: auto;
   position: relative;
   width: 100%;
   height: 100%;
@@ -404,12 +407,12 @@ small {
 .card .mark,
 .card .detail {
   position: absolute;
-  top: 16px;
-  right: 10px;
+  top: 10px;
+  right: 4px;
   padding: 0;
-  width: 22px;
-  height: 22px;
-  font-size: 10px;
+  width: 32px;
+  height: 32px;
+  font-size: 11px;
   color: var(--muted);
   gap: 2px;
 }
@@ -417,7 +420,7 @@ small {
   content: "";
   width: 13px;
   height: 13px;
-  border: 1px solid #abb5cb;
+  border: 1px solid #8190ad;
   border-radius: 5px;
 }
 .mark[aria-pressed="true"] {
@@ -425,8 +428,8 @@ small {
   color: white;
 }
 .card .detail {
-  right: 34px;
-  width: 26px;
+  right: 36px;
+  width: 32px;
 }
 .card .detail svg {
   width: 12px;
@@ -491,6 +494,7 @@ textarea {
   display: block;
   text-align: center;
   margin-top: 6px;
+  line-height: 1.45;
 }
 .attach {
   position: relative;
@@ -622,7 +626,7 @@ dialog a {
     left: 0;
     width: 100%;
     margin: 0;
-    height: 3px;
+    height: 4px;
   }
   .buttons {
     flex: 1;
@@ -661,11 +665,6 @@ dialog a {
     bottom: 5px;
     right: 6px;
   }
-  .card .mark,
-  .card .detail {
-    height: 32px;
-    top: 10px;
-  }
 }
 @media (max-height: 520px) {
   .composer > small,
@@ -686,7 +685,7 @@ dialog a {
 
 .card:has(img) .detail,
 .card:has(img) .mark {
-  top: 109px;
+  top: 105px;
 }
 .card:has(img) .body {
   padding-bottom: 8px;
@@ -695,9 +694,7 @@ dialog a {
 .card .body .by {
   flex: none;
 }
-.Chorus .excerpt:only-child {
-  -webkit-line-clamp: 5;
-}
+
 .card .body .excerpt {
   flex-shrink: 0;
 }
@@ -705,11 +702,9 @@ dialog a {
   white-space: nowrap;
 }
 .card .body .by {
-  padding-right: 51px;
+  padding-right: 54px;
 }
-.card .body .by .number {
-  font-size: 11px;
-}
+
 @media (max-width: 375px) {
   .sim {
     padding: 0;
@@ -741,13 +736,6 @@ article small {
 input,
 select {
   line-height: 20px;
-}
-.card {
-  pointer-events: auto;
-}
-
-.card.final .excerpt {
-  -webkit-line-clamp: 4;
 }
 
 .card.dispatch {
@@ -865,10 +853,7 @@ dialog[aria-label="Run memory"] {
 .vertices button {
   position: relative;
 }
-.knowledge .episode,
-.knowledge .fact {
-  animation: none;
-}
+
 .wire span {
   background: #f7f7ff;
   padding: 0 6px;
@@ -898,23 +883,20 @@ summary {
 }
 @media (prefers-reduced-motion: no-preference) {
   .card {
-    animation: appear 0.38s ease-out both;
+    animation: appear 0.26s ease-out both;
   }
   .crew small {
     animation: appear 0.3s ease-out;
   }
-  .fact,
-  .episode {
-    animation: appear 0.25s ease-out;
-  }
+
   .incoming .react-flow__edge-path {
-    animation: route 0.85s ease-out;
+    animation: route 0.62s ease-out;
   }
   .card.Tool.focus,
   .dispatch.focus {
     animation:
-      appear 0.35s ease-out,
-      signal 0.85s ease-out;
+      appear 0.26s ease-out,
+      signal 0.62s ease-out;
   }
   @keyframes appear {
     from {
@@ -973,9 +955,6 @@ summary {
     flex-direction: column;
     gap: 0;
   }
-  .sim {
-    display: none;
-  }
 }
 @media (max-height: 480px) {
   .crew {
@@ -994,21 +973,234 @@ summary {
   cursor: pointer;
   opacity: 0;
 }
-.progress:focus-within {
-  outline: 3px solid #cb6806;
-  outline-offset: 3px;
-}
+
 @media (max-width: 850px) {
   .progress {
     position: absolute;
   }
   .progress input {
-    height: 9px;
-    inset: -3px 0;
+    height: 16px;
+    inset: -6px 0;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   .progress div {
     transition: width 0.25s ease;
   }
+}
+
+.dialoghead {
+  position: sticky;
+  top: -1px;
+  z-index: 2;
+  background: white;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 6px;
+}
+.dialoghead h2 {
+  font-size: 17px;
+}
+.identity {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.step-title {
+  font-size: 20px;
+  letter-spacing: -0.35px;
+  margin-top: 14px;
+}
+.full-text {
+  font-size: 16px;
+  line-height: 1.55;
+  margin: 10px 0;
+}
+.sources {
+  display: grid;
+  gap: 6px;
+  margin: 16px 0;
+}
+.sources .chip {
+  justify-content: flex-start;
+  margin: 0;
+  min-height: 40px;
+  padding: 10px 12px;
+}
+dialog button,
+dialog .chip {
+  min-height: 38px;
+}
+dialog small {
+  line-height: 1.45;
+}
+dialog {
+  scroll-padding-block: 65px 14px;
+}
+dialog h3,
+dialog button {
+  overflow-wrap: anywhere;
+}
+dialog .timeline {
+  padding: 0;
+}
+button:focus-visible,
+select:focus-visible,
+.attach:focus-within,
+.progress:focus-within {
+  outline: 3px solid #984400;
+  outline-offset: 1px;
+}
+.timeline button:focus-visible {
+  outline-offset: -3px;
+}
+.card .body:focus-visible {
+  outline-offset: -3px;
+}
+.timeline small {
+  line-height: 1.35;
+}
+.card .by {
+  gap: 5px;
+}
+.card .by .badge {
+  width: 24px;
+  height: 24px;
+}
+.card .by .number {
+  padding-left: 1px;
+}
+.card .body .by small {
+  font-size: 11px;
+}
+.card strong {
+  line-height: 20px;
+}
+.card .mark:hover,
+.card .detail:hover {
+  background: #e6eafa;
+}
+
+@media (max-width: 850px) {
+  .player {
+    padding-block: 7px 10px;
+  }
+  .buttons button,
+  header button,
+  .zoom button,
+  form button,
+  .attach {
+    min-height: 40px;
+    min-width: 40px;
+  }
+  .crew button {
+    min-height: 34px;
+  }
+  .buttons .primary {
+    min-width: 64px;
+  }
+  .context button {
+    min-height: 36px;
+  }
+  .context .chip {
+    white-space: nowrap;
+  }
+  .zoom {
+    gap: 0;
+    padding: 1px;
+  }
+  header {
+    gap: 4px;
+  }
+  .card .mark,
+  .card .detail {
+    height: 36px;
+    width: 36px;
+    top: 8px;
+  }
+  .card .detail {
+    right: 38px;
+  }
+  .card:has(img) .mark,
+  .card:has(img) .detail {
+    top: 103px;
+  }
+  .card .body .by {
+    padding-right: 60px;
+  }
+  .card .body .by .number {
+    font-size: 10px;
+  }
+  .card .by {
+    gap: 4px;
+  }
+  .composer {
+    padding-bottom: max(7px, env(safe-area-inset-bottom));
+  }
+  .composer > small {
+    line-height: 16px;
+  }
+  .filters {
+    flex-wrap: wrap;
+  }
+  .filters input {
+    min-width: 125px;
+  }
+  dialog {
+    padding: 14px;
+  }
+  .knowledge button {
+    min-height: 40px;
+  }
+}
+@media (max-width: 355px) {
+  header h1 {
+    font-size: 14px;
+  }
+  header .logo {
+    display: none;
+  }
+  header button {
+    padding: 4px;
+  }
+  form select {
+    width: 70px;
+  }
+  .eyebrow {
+    font-size: 10px;
+  }
+  .buttons button {
+    min-width: 36px;
+    padding-inline: 6px;
+  }
+}
+@media (max-height: 520px) {
+  .player {
+    padding-block: 2px 5px;
+  }
+  .buttons button,
+  header button {
+    min-height: 32px;
+    padding-block: 5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .react-flow * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+@media (max-width: 380px) {
+  .sim {
+    margin-left: 4px;
+  }
+}
+.sources .chip {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+dialog .full-text {
+  white-space: pre-wrap;
 }

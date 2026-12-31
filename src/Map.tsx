@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Background,
+  BaseEdge,
+  type EdgeProps,
   ReactFlow,
   Handle,
   Position,
@@ -27,7 +29,7 @@ import {
   Link2,
   Check,
 } from "lucide-react";
-import { lane, type Entry } from "./scenario";
+import { citations, lane, type Entry } from "./scenario";
 import sky from "./sky.svg";
 const icons = {
   You: UserRound,
@@ -65,6 +67,7 @@ function Card({
   data: { entry: e, focus, picked, select, inspect },
   id,
 }: NodeProps<GraphNode>) {
+  const references = citations(e);
   return (
     <div
       className={
@@ -125,12 +128,13 @@ function Card({
       <button
         tabIndex={focus ? 0 : -1}
         className="detail"
+        title="Read message and sources"
         onClick={() => inspect(+id)}
         aria-label={"Details " + id}
       >
-        {e.refs?.length ? (
+        {references.length ? (
           <>
-            <Link2 size={12} /> {e.refs.length}
+            <Link2 size={12} /> {references.length}
           </>
         ) : (
           "•••"
@@ -139,6 +143,32 @@ function Card({
     </div>
   );
 }
+// Give non-adjacent links a track in the gutter instead of crossing intervening cards.
+function GutterEdge({
+  sourceX: x,
+  sourceY: y,
+  targetX: tx,
+  targetY: ty,
+  style,
+  markerEnd,
+  data,
+}: EdgeProps) {
+  const track = Number(data!.track);
+  const end = tx + Number(data!.inset);
+  const start = x + Number(data!.inset);
+  const a = y + Number(data!.gap),
+    b = ty - Number(data!.gap);
+  const path = `M${start} ${y} V${a} H${track} V${b} H${end} V${ty}`;
+  return (
+    <BaseEdge
+      path={path}
+      style={style}
+      markerEnd={markerEnd}
+      interactionWidth={0}
+    />
+  );
+}
+const edgeTypes = { gutter: GutterEdge };
 const nodeTypes = { entry: Card };
 type Props = {
   entries: Entry[];
@@ -210,15 +240,20 @@ export default function Map({
   });
   const edges: Edge[] = [];
   entries.forEach((e, i) => {
-    const link = (id: number, reference: boolean) => {
+    const link = (id: number, reference: boolean, slot: number) => {
       const from = entries[id - 1],
         same = !compact && from.row === e.row,
         right = lane(from.role) < lane(e.role);
+      const distant = compact ? i + 1 - id > 1 : e.row - from.row > 1;
+      const highlighted = active === i + 1 || active === id;
+      const side = lane(e.role) || lane(from.role) || 1;
+      const track =
+        side * (compact ? 178 + (slot % 3) * 4 : 188 + (slot % 4) * 9);
       const handoff = !!e.to && !reference;
       const color = handoff
         ? "#cf7909"
         : reference
-          ? "#ac77c9"
+          ? "#8751aa"
           : lane(e.role) > 0
             ? "#ac8ae9"
             : lane(e.role) < 0
@@ -233,25 +268,34 @@ export default function Map({
         target: String(i + 1),
         sourceHandle: same ? (right ? "r" : "l") : "b",
         targetHandle: same ? (right ? "left" : "right") : "t",
-        type: same ? "straight" : "default",
+        type: same ? "straight" : distant ? "gutter" : "default",
+        data: distant
+          ? {
+              track,
+              inset: (reference ? side : -side) * (22 + (slot % 5) * 23),
+              gap: 11 + (slot % 4) * 4,
+            }
+          : undefined,
         style: {
           stroke: color,
-          strokeWidth: handoff ? 3 : reference ? 1.6 : 2,
+          strokeLinejoin: "round",
+          opacity: reference && !highlighted ? 0.42 : 1,
+          strokeWidth: handoff ? 2.6 : reference ? 1.65 : 2,
           strokeDasharray: reference ? "5 5" : undefined,
         },
         markerEnd: { type: MarkerType.ArrowClosed, color },
         zIndex: reference ? -2 : -1,
       });
     };
-    e.parents.forEach((id) => link(id, false));
-    e.refs?.forEach((id) => link(id, true));
+    e.parents.forEach((id, slot) => link(id, false, slot));
+    citations(e).forEach((id, slot) => link(id, true, slot));
   });
   const target = nodes[active - 1];
   const y = target.position.y + target.height! / 2;
   const fitted =
     width >= 800
       ? Math.min(1, (width - 44) / 964)
-      : Math.min(1, (width - 28) / 344);
+      : Math.min(1, (width - 8) / 378);
   const centerX = 0;
   const centerY = Math.max(
     active <= 2 && height > 470
@@ -263,7 +307,7 @@ export default function Map({
   );
   const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ? 0
-    : 260;
+    : 200;
   useEffect(() => {
     if (width && height)
       void flow.setCenter(centerX, centerY, {
@@ -277,6 +321,7 @@ export default function Map({
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
         zoomOnDoubleClick={false}
         nodesDraggable={false}
         nodesConnectable={false}

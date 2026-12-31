@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import Map, { Badge } from "./Map";
 import {
+  citations,
   roster,
   statuses,
   append,
@@ -115,6 +116,7 @@ export default function App() {
   const [panel, open] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const reading = useRef<FileReader | null>(null);
   const entries = story.slice(0, count);
   const current = entries[active - 1];
   const finished = count === story.length;
@@ -156,8 +158,13 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [playing, count, story]);
   useEffect(() => {
-    if (panel) dialog.current?.showModal();
-    else dialog.current?.close();
+    if (panel && dialog.current) {
+      const modal = dialog.current;
+      modal.showModal();
+      modal.scrollTop = 0;
+      if (panel === "Timeline")
+        modal.querySelector(".current")?.scrollIntoView({ block: "center" });
+    } else dialog.current?.close();
   }, [panel]);
   useEffect(() => {
     document
@@ -166,6 +173,7 @@ export default function App() {
   }, [active]);
   function send(merge = false) {
     const refs = picks.filter((n) => n !== active);
+    if (reading.current) return;
     const next = append(
       entries,
       merge ? picks : [active],
@@ -202,6 +210,8 @@ export default function App() {
     write("");
     attach(undefined);
     choose("You");
+    reading.current?.abort();
+    reading.current = null;
     setStory(script);
     seek(1);
   }
@@ -349,6 +359,7 @@ export default function App() {
             <div className="context">
               <button
                 onClick={() => show("Step details")}
+                aria-label={"Read step " + active + " details"}
                 title="Read selected step"
               >
                 <Badge entry={current} />
@@ -359,7 +370,11 @@ export default function App() {
               </button>
               {picks.length > 0 && (
                 <>
-                  <button className="chip" onClick={() => pick([])}>
+                  <button
+                    className="chip"
+                    aria-label={"Clear " + picks.length + " selected cards"}
+                    onClick={() => pick([])}
+                  >
                     <Link2 />
                     {picks.length} selected
                     <X />
@@ -403,7 +418,7 @@ export default function App() {
                 ))}
               </select>
               <textarea
-                rows={1}
+                rows={Math.min(3, message.split("\n").length)}
                 maxLength={1500}
                 ref={input}
                 aria-label="Message"
@@ -451,7 +466,16 @@ export default function App() {
                       )
                         return show("Choose a PNG, JPEG or WebP up to 2 MB");
                       const reader = new FileReader();
-                      reader.onload = () => attach(String(reader.result));
+                      reading.current?.abort();
+                      reading.current = reader;
+                      reader.onload = () => {
+                        reading.current = null;
+                        attach(String(reader.result));
+                      };
+                      reader.onerror = () => {
+                        reading.current = null;
+                        show("Could not read the selected image");
+                      };
                       reader.readAsDataURL(file);
                     }}
                   />
@@ -466,8 +490,8 @@ export default function App() {
               </button>
             </form>
             <small>
-              {!finished ? "Adding a branch replaces the unplayed steps. " : ""}
-              Local simulation · No live tools or AI
+              {!finished ? "Edits replace future steps. " : ""}
+              Simulated · No live tools or AI
             </small>
           </div>
         </section>
@@ -526,10 +550,11 @@ export default function App() {
         {panel === "Timeline" && timeline}
         {panel === "Step details" && (
           <>
-            <h3>
-              #{active} · {current.role}{" "}
-              {current.agent && " / " + current.agent} · {current.title}
-            </h3>
+            <div className="identity">
+              <Badge entry={current} />#{active} · {current.role}
+              {current.agent && " / " + current.agent}
+            </div>
+            <h3 className="step-title">{current.title}</h3>
             {current.image && (
               <img
                 className="large"
@@ -537,23 +562,26 @@ export default function App() {
                 alt="Step illustration"
               />
             )}
-            <p>{current.text}</p>
+            <p className="full-text">{current.text}</p>
             {current.to && (
               <p>
                 Direct message from {current.role} to {current.to}
               </p>
             )}
             {current.recall && (
-              <p>
-                {current.agent} recalled {current.recall.join(", ")}
-              </p>
+              <small>
+                {current.agent} recalled {current.recall.length} facts from this
+                run.
+              </small>
             )}
-            {[...current.parents, ...(current.refs ?? [])].map((id) => (
-              <button key={id} className="chip" onClick={() => visit(id)}>
-                {current.parents.includes(id) ? "Parent" : "Reference"} #{id}{" "}
-                {entries[id - 1].title}
-              </button>
-            ))}
+            <div className="sources">
+              {[...current.parents, ...citations(current)].map((id) => (
+                <button key={id} className="chip" onClick={() => visit(id)}>
+                  {current.parents.includes(id) ? "Parent" : "Reference"} #{id}{" "}
+                  {entries[id - 1].title}
+                </button>
+              ))}
+            </div>
             <div className="buttons">
               <button
                 className="primary"
