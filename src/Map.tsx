@@ -70,6 +70,7 @@ function Card({
       className={
         "card " +
         e.role +
+        (e.to ? " dispatch" : "") +
         (e.title === "Final answer" ? " final" : "") +
         (focus ? " focus" : "") +
         (picked ? " picked" : "")
@@ -152,7 +153,7 @@ function geometry(e: Entry) {
   const side = lane(e.role),
     width = side ? 252 : 344,
     height =
-      (e.role === "You" ? 128 : e.title === "Final answer" ? 166 : 152) +
+      (e.role === "You" ? 128 : e.title === "Final answer" ? 220 : 152) +
       (e.image ? 98 : 0);
   return {
     width,
@@ -204,7 +205,7 @@ export default function Map({
       return;
     }
     node.position.y += offset;
-    if (entries[i].title === "Final answer") offset += 14;
+    if (entries[i].title === "Final answer") offset += 68;
     if (i && entries[i].image) offset += 100;
   });
   const edges: Edge[] = [];
@@ -213,15 +214,21 @@ export default function Map({
       const from = entries[id - 1],
         same = !compact && from.row === e.row,
         right = lane(from.role) < lane(e.role);
-      const color = reference
-        ? "#ac77c9"
-        : lane(e.role) > 0
-          ? "#ac8ae9"
-          : lane(e.role) < 0
-            ? "#30a695"
-            : "#788de4";
+      const handoff = !!e.to && !reference;
+      const color = handoff
+        ? "#cf7909"
+        : reference
+          ? "#ac77c9"
+          : lane(e.role) > 0
+            ? "#ac8ae9"
+            : lane(e.role) < 0
+              ? "#30a695"
+              : "#788de4";
       edges.push({
         id: id + "-" + i + "-" + reference,
+        className:
+          (handoff ? "handoff " : "") +
+          (i === entries.length - 1 ? "incoming" : ""),
         source: String(id),
         target: String(i + 1),
         sourceHandle: same ? (right ? "r" : "l") : "b",
@@ -229,7 +236,7 @@ export default function Map({
         type: same ? "straight" : "default",
         style: {
           stroke: color,
-          strokeWidth: reference ? 1.6 : 2,
+          strokeWidth: handoff ? 3 : reference ? 1.6 : 2,
           strokeDasharray: reference ? "5 5" : undefined,
         },
         markerEnd: { type: MarkerType.ArrowClosed, color },
@@ -250,7 +257,7 @@ export default function Map({
     active <= 2 && height > 470
       ? 0
       : target.data.entry.title === "Final answer" && height > 520
-        ? y - (height * 0.2) / fitted
+        ? y - (height * 0.12) / fitted
         : y,
     (height / 2 - 22) / fitted,
   );

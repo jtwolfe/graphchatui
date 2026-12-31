@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ReactFlowProvider } from "@xyflow/react";
 import {
+  Users,
   Workflow,
   Brain,
   Play,
@@ -20,8 +21,16 @@ import {
   Download,
 } from "lucide-react";
 import Map, { Badge } from "./Map";
-import { append, script, type Entry, type Role } from "./scenario";
+import {
+  roster,
+  statuses,
+  append,
+  script,
+  type Entry,
+  type Role,
+} from "./scenario";
 import { memory, search } from "./memory";
+import MemoryGraph from "./MemoryGraph";
 import sky from "./sky.svg";
 
 function MemoryPanel({
@@ -39,8 +48,7 @@ function MemoryPanel({
   return (
     <>
       <p>
-        Pine Ridge run · Facts from simulated episodes. Matching writes share
-        sources. A conflicting value closes the previous version.
+        Explore an entity, choose a fact, then open a source or recall episode.
       </p>
       <div className="filters">
         <input
@@ -69,22 +77,27 @@ function MemoryPanel({
         />{" "}
         Include superseded facts
       </label>
-      {results.map((f) => (
-        <article key={f.from}>
-          <small>
-            {f.writers.join(", ")} ·{" "}
-            {f.until ? "Superseded at #" + f.until : "Current"} · From #{f.from}
-          </small>
-          <h3>
-            {f.entity} → {f.key} → {f.value}
-          </h3>
-          {f.sources.map((id) => (
-            <button className="chip" key={id} onClick={() => visit(id)}>
-              #{id} {entries[id - 1].title} <ChevronRight />
-            </button>
-          ))}
-        </article>
-      ))}
+      <MemoryGraph results={results} entries={entries} visit={visit} />{" "}
+      <details>
+        <summary>All matching records ({results.length})</summary>
+        {results.map((f) => (
+          <article key={f.from}>
+            <small>
+              {f.writers.join(", ")} ·{" "}
+              {f.until ? "Superseded at #" + f.until : "Current"} · From #
+              {f.from}
+            </small>
+            <h3>
+              {f.entity} → {f.key} → {f.value}
+            </h3>
+            {f.sources.map((id) => (
+              <button className="chip" key={id} onClick={() => visit(id)}>
+                #{id} {entries[id - 1].title} <ChevronRight />
+              </button>
+            ))}
+          </article>
+        ))}
+      </details>
       {!results.length && <p>No matching facts at this step.</p>}
     </>
   );
@@ -129,12 +142,17 @@ export default function App() {
   }
   useEffect(() => {
     if (!playing) return;
-    const timer = setTimeout(() => {
-      setCount(count + 1);
-      setActive(count + 1);
-      bump((v) => v + 1);
-      if (count + 1 === story.length) play(false);
-    }, 3200);
+    const timer = setTimeout(
+      () => {
+        setCount(count + 1);
+        setActive(count + 1);
+        bump((v) => v + 1);
+        if (count + 1 === story.length) play(false);
+      },
+      story[count - 1].role === "You" || story[count - 1].role === "Chorus"
+        ? 3600
+        : 2300,
+    );
     return () => clearTimeout(timer);
   }, [playing, count, story]);
   useEffect(() => {
@@ -187,6 +205,7 @@ export default function App() {
     setStory(script);
     seek(1);
   }
+  const state = statuses(entries);
   const timeline = (
     <div className="timeline">
       {entries.map((e, i) => (
@@ -215,6 +234,13 @@ export default function App() {
         <h1>Graph Chat</h1>
         <span className="sim">Simulation</span>
         <span className="spacer" />
+        <button
+          aria-label="Team and tools"
+          onClick={() => show("Team and tools")}
+        >
+          <Users />
+          <span>Team</span>
+        </button>
         <button onClick={() => show("Run memory")} aria-label="Run memory">
           <Brain />
           <span>Memory</span>
@@ -236,6 +262,14 @@ export default function App() {
             </div>
             <h2>Night at the observatory</h2>
             <div className="progress">
+              <input
+                aria-label="Playback position"
+                type="range"
+                min="1"
+                max={story.length}
+                value={count}
+                onChange={(e) => seek(+e.target.value)}
+              />
               <div style={{ width: (count / story.length) * 100 + "%" }} />
             </div>
             <div className="buttons">
@@ -289,6 +323,16 @@ export default function App() {
           </div>
         </section>
         <section className="work">
+          <div className="crew" aria-label="Simulated tasks">
+            {Object.entries(state).map(([name, status]) => (
+              <button key={name} onClick={() => show("Team and tools")}>
+                {name}
+                <small key={status} className={status}>
+                  {status}
+                </small>
+              </button>
+            ))}
+          </div>
           <div className="lanes">
             <span>Agents & tools</span>
             <span>Conversation</span>
@@ -442,6 +486,43 @@ export default function App() {
         {panel === "Run memory" && (
           <MemoryPanel entries={entries} visit={visit} />
         )}
+        {panel === "Team and tools" && (
+          <>
+            <p>
+              Simulated tasks at step {count}. Gold arrows connect messages and
+              replies. Solid lines show dependencies and dashed lines cite
+              sources.
+            </p>
+            {Object.entries(roster).map(([name, job]) => (
+              <article key={name}>
+                <h3>
+                  {name} · {state[name as keyof typeof state]}
+                </h3>
+                <p>{job}</p>
+                {script
+                  .filter((e) => e.role === "Tool" && e.agent === name)
+                  .map((tool) => (
+                    <code key={tool.title}>{tool.title}</code>
+                  ))}
+                {entries.map((e, i) =>
+                  e.to && e.role === name ? (
+                    <button
+                      className="chip"
+                      key={i}
+                      onClick={() => visit(i + 1)}
+                    >
+                      #{i + 1} {e.title}
+                    </button>
+                  ) : null,
+                )}
+              </article>
+            ))}
+            <p>
+              Tools replay local fixtures. Memory reads filter active facts by
+              key. No agents or services run outside this page.
+            </p>
+          </>
+        )}
         {panel === "Timeline" && timeline}
         {panel === "Step details" && (
           <>
@@ -457,6 +538,16 @@ export default function App() {
               />
             )}
             <p>{current.text}</p>
+            {current.to && (
+              <p>
+                Direct message from {current.role} to {current.to}
+              </p>
+            )}
+            {current.recall && (
+              <p>
+                {current.agent} recalled {current.recall.join(", ")}
+              </p>
+            )}
             {[...current.parents, ...(current.refs ?? [])].map((id) => (
               <button key={id} className="chip" onClick={() => visit(id)}>
                 {current.parents.includes(id) ? "Parent" : "Reference"} #{id}{" "}

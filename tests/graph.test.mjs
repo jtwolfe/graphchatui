@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { script, append, lane } from "../src/scenario.ts";
+import { script, append, lane, statuses } from "../src/scenario.ts";
 import { memory, search } from "../src/memory.ts";
 test("Each step has a free slot and only depends on earlier evidence", () => {
   const occupied = new Set();
@@ -17,11 +17,11 @@ test("Each step has a free slot and only depends on earlier evidence", () => {
 test("Branch, cite and merge without modifying other paths", () => {
   const a = append(script, [1], "You", "A", [5]);
   const b = append(a, [1], "You", "B");
-  assert.equal(b.length, 19);
-  assert.deepEqual(b[17].refs, [5]);
-  assert.equal(append(b, [18, 18], "Merge", "invalid"), b);
-  assert.equal(append(b, [20], "You", "invalid"), b);
-  assert.deepEqual(append(b, [18, 19], "Merge", "AB").at(-1).parents, [18, 19]);
+  assert.equal(b.length, 42);
+  assert.deepEqual(b[40].refs, [5]);
+  assert.equal(append(b, [41, 41], "Merge", "invalid"), b);
+  assert.equal(append(b, [43], "You", "invalid"), b);
+  assert.deepEqual(append(b, [41, 42], "Merge", "AB").at(-1).parents, [41, 42]);
 });
 test("Versions rewind, matching writes retain evidence and scope", () => {
   const facts = memory(script);
@@ -43,6 +43,23 @@ test("Notebook edits supersede only the previous notebook value", () => {
   const two = append(one, [1], "Memory", "rain");
   assert.equal(memory(two).length, memory(one).length);
   const three = append(two, [1], "Memory", "Clear");
-  assert.equal(memory(three).at(-2).until, 20);
+  assert.equal(memory(three).at(-2).until, 43);
   assert.equal(memory(three).at(-1).value, "Clear");
+});
+
+test("Five turns, parallel assignments, handoffs and scoped recall", () => {
+  assert.equal(script.filter((e) => e.role === "You").length, 5);
+  assert.deepEqual(statuses(script.slice(0, 2)), {
+    Scout: "Running",
+    Planner: "Running",
+    Verifier: "Waiting",
+  });
+  assert(Object.values(statuses(script)).every((s) => s === "Done"));
+  assert.equal(script[15].to, script[14].role);
+  assert.deepEqual(script[34].refs, [25, 26, 31, 33]);
+  assert.equal(script[34].text.includes("Lower gate"), false);
+  assert.deepEqual(
+    search(memory(script), "total", "", false).map((f) => f.value),
+    ["$114"],
+  );
 });

@@ -1,10 +1,11 @@
-# A minute at Pine Ridge
+# Pine Ridge walkthrough
 
-1. Reset and play. The request sets a strict $120 cap for six visitors.
-2. Pause at #6. Scout's Saturday listing conflicts with an older guide. Follow the dashed link in Schedule conflict.
-3. Step to #8. Open Memory and filter for “dome”. Toggle history to see only the revised 8:30 pm listing.
-4. Continue to #12. Planner's calculation uses six $16 seats plus one $12 van pass.
-5. At #17 inspect the two incoming branches. Chorus answers with the verified $108 plan.
-6. Try your own branch. Focus #1, select #5 with its corner square, and send “What if the van is unavailable?” Open the new card's details to follow the reference. The demo won't generate a reply.
+1. **The original plan** · Reset and play. At #6 Scout's current listing conflicts with an older guide. At #8 open Memory, pick Dome, then follow the replacement and the source bulletin. Chorus combines the show and parking into a $108 plan at #13.
+2. **No van** · At #14 the group loses its ride. Watch the Planner and Scout exchange messages, then compare the free shuttle and the revised $96 estimate.
+3. **Step-free travel** · At #21 Verifier challenges the route. Scout uncovers 18 steps. The lift van costs $18, bringing the total to $114 at #27.
+4. **Cloud cover** · Scout checks the forecast while Planner recalls constraints. The indoor projection is included.
+5. **Last train** · At #35 Verifier recalls only relevant facts. Open Memory, choose Group → total #26 → #35 Verifier read. Follow Trip → route #25 and compare the rejected #18 route. The return has just five minutes of slack. Inspect the two incoming branches at #40.
+
+Try your own branch. Focus #1, select #5 with its corner square, and send “What if the show sells out?” Open the new card's details to follow the reference. The demo won't generate a reply.
 
 [Controls](USER_GUIDE.md) · [Overview](../README.md)

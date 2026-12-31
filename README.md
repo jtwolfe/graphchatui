@@ -1,6 +1,6 @@
 # Graph Chat
 
-An interactive, browser-local simulation of a team working through one conversation. Scout checks the Saturday dome show, Planner calculates a group price and Verifier checks both sources before Chorus answers. The venue, agents and tool results are fictional. No model, external API, credentials or reservations are involved.
+An interactive, browser-local simulation of a team working through one conversation. Five requests reshape a Saturday visit to a fictional observatory. Scout checks the dome show, Planner reprices transport and Verifier catches a flight of steps on a supposedly accessible route. Chorus updates the answer as the evidence changes. The venue, agents and tool results are fictional. No model, external API, credentials or reservations are involved.
 
 ![Pine Ridge walkthrough with the schedule conflict](docs/overview.png)
 
@@ -13,13 +13,14 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. The preview shows six steps. Press **Play** to continue, or **Reset demo** then **Play** for the full 17-step run. Each step takes 3.2 seconds. Pause, step back, or follow the [quick tour](docs/QUICK_REFERENCE.md).
+Open the local URL printed by Vite. The preview shows six steps. Press **Play** to continue, or **Reset demo** then **Play** for the full 40-step run. Conversation turns last 3.6 seconds and supporting activity lasts 2.3 seconds. Drag the progress bar to jump between steps. Pause, step back, or follow the [quick tour](docs/QUICK_REFERENCE.md).
 
 - **Conversation** holds the request and Chorus updates. Agents and tools branch left. Memory and public summaries branch right. Narrow maps stack the same events chronologically.
+- Select **Team** to inspect agent roles, tool names and messages. Gold arrows indicate direct handoffs. The status strip shows simultaneous assignments. Playback uses short reveals and pulses unless reduced motion is requested.
 - Open **Memory** after step 8. Find “dome” and inspect why the 9 pm guide entry was replaced. Follow the bulletin link back to the map.
 - Reply from any card, select extra cards to cite them, or select two and merge. Branching keeps the visible graph and replaces future playback. Reset restores the script. See the [interaction guide](docs/USER_GUIDE.md).
 
-[Phone](docs/phone.png) · [Memory history](docs/memory.png) · [Final answer](docs/answer.png)
+[Agent handoff](docs/handoff.png) · [Phone](docs/phone.png) · [Memory history](docs/memory.png) · [Final answer](docs/answer.png)
 
 ## Static build and checks
 
