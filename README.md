@@ -1,6 +1,6 @@
 # Graph Chat
 
-[Open the interactive demo](https://graph-chat.faithfulkangaroo512.chatgpt.site) · Access is restricted during private preview. All agent activity is simulated.
+[Open the interactive demo](https://graph-chat.faithfulkangaroo512.chatgpt.site) · All agent activity is simulated.
 
 An interactive, browser-local simulation of a team working through one conversation. Five requests reshape a Saturday visit to a fictional observatory. Scout checks the dome show, Planner reprices transport and Verifier catches a flight of steps on a supposedly accessible route. Chorus updates the answer as the evidence changes. The venue, agents and tool results are fictional. No model, external API, credentials or reservations are involved.
 
